@@ -465,6 +465,7 @@ unit "docker/capp/doorce/portal" {
     server_site_protocol = local.server_site_protocol
     server_site_url = local.server_site_url
     image_version = try(yamldecode(file(find_in_parent_folders("config.yaml"))).doorce_portal.version, null)
+    image_name = try(yamldecode(file(find_in_parent_folders("config.yaml"))).doorce_portal.image_name, null)
     container_enabled = try(yamldecode(file(find_in_parent_folders("config.yaml"))).doorce_portal.deploy, null)
     ip_white_list = try(yamldecode(file(find_in_parent_folders("config.yaml"))).ip_white_list, null)
     grav_admin_username = try(yamldecode(file(find_in_parent_folders("config.yaml"))).doorce_portal.grav_admin_username, null)

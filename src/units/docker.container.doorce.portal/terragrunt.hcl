@@ -42,6 +42,7 @@ dependency "config_keycloak" {
 inputs = {
   name = values.name
   image_version = try(values.image_version, null)
+  image_name = try(values.image_name, null)
   service_site_path = try(values.service_site_path, null)
   server_site_protocol = values.server_site_protocol
   server_site_url = values.server_site_url

@@ -44,7 +44,7 @@ variable "image_name" {
 variable "image_version" {
   description = "Version of the DoorCE CodeHelper Frontend container"
   type        = string
-  default     = "feature-data-visualization-phase2" #  https://hub.docker.com/r/alex1989d/doorce-codehelper-streamlit --- IGNORE ---
+  default     = "feature-data-visualization-phase2-r2" #  https://hub.docker.com/r/alex1989d/doorce-codehelper-streamlit --- IGNORE ---
   nullable   = false  
 }
 
