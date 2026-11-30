@@ -45,6 +45,7 @@ resource "keycloak_client_scope_assignments" "dozzle_scopes" {
   client_id = keycloak_openid_client.dozzle.id
 
   default_scopes = [
+    "basic",
     "profile",
     "email",
     "roles",
@@ -53,7 +54,6 @@ resource "keycloak_client_scope_assignments" "dozzle_scopes" {
 
   optional_scopes = []
 }
-
 # Mapowanie ról klienta do pola "roles" w ID Tokenie oraz UserInfo dla Dozzle
 resource "keycloak_openid_user_client_role_protocol_mapper" "dozzle_roles" {
   realm_id                    = keycloak_realm.infra.id

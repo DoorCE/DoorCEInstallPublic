@@ -4,7 +4,7 @@ set -euo pipefail
 ZONE="${1:?Missing required argument: ZONE}"
 CONFIG_FILE="${2:-DoorCEInstallPublic/config.yaml}"
 INCUS_INSTANCE="${3:-doorce}"
-MARKER_FILE="/opt/keycloak/data/.migrated-26.8.2-kc-admin-api"
+#MARKER_FILE="/opt/keycloak/data/.migrated-26.8.2-kc-admin-api"
 
 MASTER_HOST=$(yq -r --arg z "$ZONE" '.zones[$z].master' "$CONFIG_FILE")
 HOST_IP=$(yq -r --arg z "$ZONE" --arg h "$MASTER_HOST" '.zones[$z].members[$h].address' "$CONFIG_FILE")
@@ -25,21 +25,29 @@ if ! ssh "$SSH_TARGET" "incus exec '$INCUS_INSTANCE' -- docker volume inspect ke
 fi
 
 # 2. Check if H2 database exists and whether the migration marker is already present
-NEED_MIGRATION=$(ssh "$SSH_TARGET" "incus exec '$INCUS_INSTANCE' -- docker run --rm --entrypoint /bin/sh \
-  -v keycloak.data:/opt/keycloak/data keycloak:26.8.2 -c '
-    if [ ! -f /opt/keycloak/data/h2/keycloakdb.mv.db ]; then
-      echo skip_empty
-    elif [ -f $MARKER_FILE ]; then
-      echo skip_done
-    else
-      echo migrate
-    fi
-  '" | tr -d '\r')
+NEED_MIGRATION=$(ssh "$SSH_TARGET" "incus exec '$INCUS_INSTANCE' -- sh -c '
+  VOL_PATH=\$(docker volume inspect --format \"{{ .Mountpoint }}\" keycloak.data)
+  if [ ! -f \"\$VOL_PATH/h2/keycloakdb.mv.db\" ]; then
+    echo skip_empty
+  elif [ -f \"\$VOL_PATH/.migrated-26.8.2-kc-admin-api\" ]; then
+    echo skip_done
+  else
+    echo migrate
+  fi
+'" | tr -d '\r')
 
 if [ "$NEED_MIGRATION" != "migrate" ]; then
   echo "Migration not required (status: $NEED_MIGRATION)."
   exit 0
 fi
+
+echo "Detected Keycloak 26.8.1 database without kc-admin-api migration. Building keycloak:26.8.2 image..."
+(
+  cd DoorCEInstallPublic/stacks
+  terragrunt stack generate
+  cd ".terragrunt-stack/production/${ZONE}/.terragrunt-stack/docker/capp/keycloak"
+  terragrunt apply -target=docker_image.this -auto-approve --non-interactive
+)
 
 echo "Detected Keycloak 26.8.1 database without kc-admin-api migration. Running one-time migration..."
 
